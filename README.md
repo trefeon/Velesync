@@ -10,13 +10,13 @@ Devices publish temperature, humidity, and ambient light readings over MQTT or H
 
 ```mermaid
 flowchart LR
-    ESP["ESP32 / Simulator"] -->|MQTT sensors/{id}/data| MQTT["Mosquitto Broker :1883"]
-    ESP -.->|HTTP POST fallback| API
-    MQTT <-->|Telemetry & Commands| API["FastAPI Backend :8000"]
+    ESP["ESP32 / Simulator"] -->|"MQTT sensors/device/data"| MQTT["Mosquitto Broker :1883"]
+    ESP -.->|"HTTP POST fallback"| API
+    MQTT <-->|"Telemetry and Commands"| API["FastAPI Backend :8000"]
     API <--> DB[("SQLite DB")]
-    Browser["Web Dashboard"] <-->|HTTP :8080| Nginx["Nginx Reverse Proxy"]
-    Nginx -->|Static HTML/JS| Browser
-    Nginx -->|/api & /health| API
+    Browser["Web Dashboard"] <-->|"HTTP :8080"| Nginx["Nginx Reverse Proxy"]
+    Nginx -->|"Static HTML/JS"| Browser
+    Nginx -->|"/api and /health"| API
 ```
 
 ## Components
