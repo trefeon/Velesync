@@ -3,502 +3,620 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Velesync | Neural IoT Intelligence</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
+    <title>Velesync - IoT Telemetry Monitor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <style>
         :root {
-            --bg: #0B0E14;
-            --panel: rgba(255, 255, 255, 0.03);
-            --panel-hover: rgba(255, 255, 255, 0.05);
-            --accent: #2E5BFF;
-            --accent-glow: rgba(46, 91, 255, 0.3);
-            --text: #F8FAFC;
-            --text-muted: #64748B;
-            --border: rgba(255, 255, 255, 0.08);
-            --cyan: #06B6D4;
-            --success: #10B981;
-            --warning: #F59E0B;
-            --danger: #EF4444;
-            --radius: 1.5rem;
+            --bg: #0f141c;
+            --surface: #161d27;
+            --surface-elevated: #1c2532;
+            --border: #273244;
+            --text: #e6edf5;
+            --text-muted: #93a4ba;
+            --accent: #3b82f6;
+            --accent-dim: rgba(59, 130, 246, 0.16);
+            --teal: #14b8a6;
+            --ok: #22c55e;
+            --warn: #f59e0b;
+            --danger: #ef4444;
+            --radius: 10px;
         }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Outfit', sans-serif;
-            -webkit-tap-highlight-color: transparent;
         }
 
         body {
             background: var(--bg);
             color: var(--text);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            line-height: 1.5;
             min-height: 100vh;
-            overflow-x: hidden;
-            background-image: 
-                radial-gradient(circle at 10% 10%, rgba(46, 91, 255, 0.05) 0%, transparent 40%),
-                radial-gradient(circle at 90% 90%, rgba(6, 182, 212, 0.05) 0%, transparent 40%);
+            padding: 24px;
         }
 
-        /* --- UI Components --- */
-        .glass {
-            background: var(--panel);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
+        .layout {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 290px 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--surface);
             border: 1px solid var(--border);
             border-radius: var(--radius);
+            padding: 18px;
         }
 
-        .navbar {
-            padding: clamp(1rem, 3vw, 1.5rem) clamp(1.5rem, 5vw, 4rem);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            backdrop-filter: blur(24px);
-            border-bottom: 1px solid var(--border);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            background: rgba(11, 14, 20, 0.85);
-        }
-
-        .logo {
-            font-weight: 800;
-            font-size: clamp(1.25rem, 4vw, 1.75rem);
-            letter-spacing: -0.04em;
-            background: linear-gradient(135deg, var(--accent), var(--cyan));
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .container {
-            max-width: 1400px;
-            margin: clamp(1rem, 5vw, 3rem) auto;
-            padding: 0 clamp(1rem, 3vw, 2rem);
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 2rem;
-        }
-
-        @media (min-width: 1024px) {
-            .container {
-                grid-template-columns: 320px 1fr;
-                align-items: start;
-            }
-        }
-
-        /* --- Sidebar / Controls --- */
         .sidebar {
             display: flex;
             flex-direction: column;
-            gap: 1.5rem;
+            gap: 16px;
         }
 
-        .control-group {
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-
-        .btn {
-            padding: 1rem;
-            border-radius: 1rem;
-            border: 1px solid var(--border);
-            background: rgba(255, 255, 255, 0.05);
-            color: var(--text);
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
+        .brand {
             display: flex;
             align-items: center;
-            justify-content: center;
-            gap: 0.75rem;
-            font-size: 0.9rem;
-        }
-
-        .btn:hover {
-            background: var(--panel-hover);
-            border-color: var(--accent);
-            transform: translateY(-2px);
-        }
-
-        .btn:active { transform: translateY(0); }
-
-        .btn-primary { background: var(--accent); border: none; }
-        .btn-primary:hover { background: #3B66FF; box-shadow: 0 8px 24px var(--accent-glow); }
-        
-        .btn-secondary { background: rgba(255, 255, 255, 0.1); }
-        .btn-secondary:hover { background: rgba(255, 255, 255, 0.15); border-color: var(--text-muted); }
-
-        .btn-danger { color: var(--danger); border-color: rgba(239, 68, 68, 0.2); }
-        .btn-danger:hover { background: rgba(239, 68, 68, 0.1); border-color: var(--danger); box-shadow: 0 0 20px rgba(239, 68, 68, 0.1); }
-
-        .btn.loading { opacity: 0.5; pointer-events: none; }
-
-        /* --- Main Dashboard --- */
-        .main-content {
-            display: flex;
-            flex-direction: column;
-            gap: 2rem;
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 1.5rem;
-        }
-
-        .stat-card {
-            padding: 1.75rem;
-            transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
-
-        .stat-card:hover {
-            transform: translateY(-5px);
-            background: var(--panel-hover);
-            border-color: rgba(46, 91, 255, 0.3);
-        }
-
-        .label {
-            color: var(--text-muted);
-            font-size: 0.75rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            margin-bottom: 0.75rem;
-            display: flex;
             justify-content: space-between;
+            gap: 12px;
         }
 
-        .value {
-            font-size: clamp(2rem, 5vw, 2.5rem);
-            font-weight: 800;
+        .brand h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
             letter-spacing: -0.02em;
         }
 
-        /* --- Chart Section --- */
-        .chart-box {
-            padding: 2rem;
-            height: 400px;
-            position: relative;
+        .brand p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
         }
 
-        /* --- Table Section --- */
-        .activity-log {
-            overflow: hidden;
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface-elevated);
+            color: var(--text-muted);
+            white-space: nowrap;
         }
 
-        .table-header {
-            padding: 1.5rem 2rem;
-            border-bottom: 1px solid var(--border);
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--warn);
+        }
+
+        .status-pill.online .status-dot { background: var(--ok); }
+        .status-pill.online { color: #bbf7d0; border-color: rgba(34, 197, 94, 0.35); }
+        .status-pill.offline .status-dot { background: var(--danger); }
+        .status-pill.offline { color: #fecaca; border-color: rgba(239, 68, 68, 0.35); }
+
+        .section-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .field-select {
+            width: 100%;
+            background: var(--surface-elevated);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 9px 10px;
+            font-size: 0.88rem;
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 12px;
+        }
+
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            padding: 6px 0;
+            border-top: 1px solid var(--border);
+        }
+
+        .meta-row strong {
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 500;
+        }
+
+        .btn-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface-elevated);
+            color: var(--text);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #243041;
+            border-color: #3b4b63;
+        }
+
+        .btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #2563eb;
+            border-color: #2563eb;
+        }
+
+        .btn-danger {
+            color: #fecaca;
+            border-color: rgba(239, 68, 68, 0.35);
+            background: rgba(239, 68, 68, 0.12);
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: rgba(239, 68, 68, 0.22);
+        }
+
+        .console {
+            background: #0b0f16;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            height: 156px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: #b7c4d6;
+        }
+
+        .console-line {
+            margin-bottom: 4px;
+            word-break: break-word;
+        }
+
+        .console-tag {
+            color: var(--accent);
+            margin-right: 6px;
+        }
+
+        .console-tag.ok { color: var(--ok); }
+        .console-tag.err { color: var(--danger); }
+
+        .main {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .kpi-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+        }
+
+        .kpi-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
         }
 
-        .table-container {
+        .kpi-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.65rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .kpi-unit {
+            font-size: 0.85rem;
+            font-weight: 400;
+            color: var(--text-muted);
+            margin-left: 4px;
+        }
+
+        .chart-wrap {
+            height: 270px;
+            position: relative;
+        }
+
+        .table-wrap {
             overflow-x: auto;
-            width: 100%;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
+            font-size: 0.84rem;
+        }
+
+        th, td {
             text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
         }
 
         th {
-            padding: 1rem 2rem;
             color: var(--text-muted);
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             text-transform: uppercase;
-            font-weight: 700;
-            background: rgba(0,0,0,0.2);
+            letter-spacing: 0.05em;
+            font-weight: 600;
         }
 
-        td {
-            padding: 1.25rem 2rem;
-            border-bottom: 1px solid var(--border);
-            font-size: 0.9rem;
-            font-weight: 500;
+        td.mono {
+            font-family: 'JetBrains Mono', monospace;
         }
 
-        tr:hover td {
-            background: rgba(255, 255, 255, 0.02);
-        }
-
-        /* --- Terminal Feedback --- */
-        .terminal {
-            background: #000;
-            border-radius: 1rem;
-            padding: 1rem;
-            font-family: 'Courier New', monospace;
-            font-size: 0.8rem;
-            color: #0F0;
-            height: 120px;
-            overflow-y: auto;
-            margin-top: auto;
-            border: 1px solid #111;
-        }
-
-        .terminal span { color: #555; margin-right: 0.5rem; }
-
-        /* --- Status Utilities --- */
-        .badge {
-            padding: 0.4rem 0.8rem;
-            border-radius: 2rem;
-            font-size: 0.75rem;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            background: rgba(255,255,255,0.05);
-            border: 1px solid var(--border);
-        }
-
-        .dot { width: 8px; height: 8px; border-radius: 50%; }
-        .dot-active { background: var(--success); box-shadow: 0 0 10px var(--success); }
-
-        @media (max-width: 640px) {
-            .navbar { padding: 1rem; }
-            .container { margin-top: 1rem; gap: 1rem; }
-            .stat-card { padding: 1.25rem; }
-            .chart-box { height: 300px; padding: 1rem; }
-            td, th { padding: 1rem 1rem; }
+        @media (max-width: 960px) {
+            .layout { grid-template-columns: 1fr; }
+            .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
     </style>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="logo">Velesync</div>
-        <div style="display:flex; gap: 1rem; align-items: center;">
-            <button class="badge" onclick="toggleDemo()" id="demo-toggle" style="cursor:pointer; color: var(--cyan)">
-                <span class="dot" style="background: var(--cyan)"></span>
-                START DEMO MODE
-            </button>
-            <div class="badge">
-                <span class="dot dot-active"></span>
-                NETWORK STABLE
-            </div>
-        </div>
-    </nav>
-
-    <div class="container">
-        <!-- Sidebar Controls -->
+    <div class="layout">
         <aside class="sidebar">
-            <div class="glass control-group">
-                <div class="label">Neural Commands</div>
-                <button class="btn btn-primary" id="btn-led_on" onclick="sendCommand('led_on', this)">💡 Light Pulse ON</button>
-                <button class="btn btn-secondary" id="btn-led_off" onclick="sendCommand('led_off', this)">🌑 Pulse OFF</button>
-                <button class="btn btn-danger" id="btn-restart" onclick="sendCommand('restart', this)">🔄 Force Reboot</button>
+            <div class="card">
+                <div class="brand">
+                    <div>
+                        <h1>Velesync</h1>
+                        <p>IoT Telemetry Monitor</p>
+                    </div>
+                    <span id="api-status" class="status-pill">
+                        <span class="status-dot"></span>
+                        <span id="api-status-text">Connecting</span>
+                    </span>
+                </div>
             </div>
 
-            <div class="glass control-group">
-                <div class="label">System Console</div>
-                <div id="terminal" class="terminal">
-                    <div><span>[system]</span> Link established.</div>
+            <div class="card">
+                <div class="section-label">Active Node</div>
+                <select id="device-select" class="field-select" aria-label="Select device">
+                    <option value="">All devices</option>
+                </select>
+                <div class="meta-row">
+                    <span>MQTT Broker</span>
+                    <strong id="mqtt-status">Checking...</strong>
                 </div>
+                <div class="meta-row">
+                    <span>Stored Readings</span>
+                    <strong id="total-readings">0</strong>
+                </div>
+                <div class="meta-row">
+                    <span>Last Sync</span>
+                    <strong id="last-sync">--:--:--</strong>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-label">Device Commands</div>
+                <div class="btn-stack">
+                    <button class="btn btn-primary" data-cmd="led_on">Turn LED On</button>
+                    <button class="btn" data-cmd="led_off">Turn LED Off</button>
+                    <button class="btn" data-cmd="status">Request Node Status</button>
+                    <button class="btn btn-danger" data-cmd="restart">Reboot Node</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-label">Event Log</div>
+                <div id="console" class="console" aria-live="polite"></div>
             </div>
         </aside>
 
-        <!-- Main Dashboard -->
-        <main class="main-content">
-            <div class="stats-grid">
-                <div class="glass stat-card">
-                    <div class="label">Thermal <span>LIVE</span></div>
-                    <div class="value" id="temp-val">--<small>°C</small></div>
+        <main class="main">
+            <section class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-header"><span>Temperature</span><span>Latest</span></div>
+                    <div class="kpi-value"><span id="val-temp">--</span><span class="kpi-unit">C</span></div>
                 </div>
-                <div class="glass stat-card">
-                    <div class="label">Atmospheric <span>AVG</span></div>
-                    <div class="value" id="humi-val">--<small>%</small></div>
+                <div class="kpi-card">
+                    <div class="kpi-header"><span>Humidity</span><span>Latest</span></div>
+                    <div class="kpi-value"><span id="val-humi">--</span><span class="kpi-unit">%</span></div>
                 </div>
-                <div class="glass stat-card">
-                    <div class="label">Luminosity <span>PEAK</span></div>
-                    <div class="value" id="light-val">--<small>lx</small></div>
+                <div class="kpi-card">
+                    <div class="kpi-header"><span>Ambient Light</span><span>Latest</span></div>
+                    <div class="kpi-value"><span id="val-light">--</span><span class="kpi-unit">lx</span></div>
                 </div>
-            </div>
+                <div class="kpi-card">
+                    <div class="kpi-header"><span>Active Devices</span><span>Fleet</span></div>
+                    <div class="kpi-value"><span id="val-devices">0</span><span class="kpi-unit">nodes</span></div>
+                </div>
+            </section>
 
-            <!-- Visualization -->
-            <div class="glass chart-box">
-                <div class="label">Neural Data Stream</div>
-                <canvas id="liveChart"></canvas>
-            </div>
-
-            <!-- History Table -->
-            <div class="glass activity-log">
-                <div class="table-header">
-                    <div class="label" style="margin:0">Recent Neural Activity</div>
-                    <div class="badge" style="background:transparent">24H ARCHIVE</div>
+            <section class="card">
+                <div class="section-label">Telemetry Trend (Last 20 Readings)</div>
+                <div class="chart-wrap">
+                    <canvas id="telemetry-chart"></canvas>
                 </div>
-                <div class="table-container">
+            </section>
+
+            <section class="card">
+                <div class="section-label">Recent Telemetry Readings</div>
+                <div class="table-wrap">
                     <table>
                         <thead>
                             <tr>
-                                <th>Timestamp</th>
-                                <th>Device</th>
-                                <th>Temp</th>
-                                <th>Hum</th>
-                                <th>Light</th>
+                                <th>Timestamp (UTC)</th>
+                                <th>Device ID</th>
+                                <th>Temp (C)</th>
+                                <th>Humidity (%)</th>
+                                <th>Light (lx)</th>
                             </tr>
                         </thead>
                         <tbody id="history-body">
-                            <!-- Data injected here -->
+                            <tr><td colspan="5" style="color: var(--text-muted);">Waiting for telemetry...</td></tr>
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </section>
         </main>
     </div>
 
     <script>
-        const API_BASE = "http://localhost:8000";
-        const DEFAULT_DEVICE = "velesync-node-01";
+        const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:8000' : '';
+        const DEFAULT_DEVICE = 'velesync-node-01';
+        let selectedDevice = '';
 
-        // --- Chart Setup ---
-        const ctx = document.getElementById('liveChart').getContext('2d');
-        const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-        gradient.addColorStop(0, 'rgba(46, 91, 255, 0.4)');
-        gradient.addColorStop(1, 'rgba(46, 91, 255, 0)');
+        const consoleEl = document.getElementById('console');
+        const deviceSelect = document.getElementById('device-select');
 
-        const liveChart = new Chart(ctx, {
+        function appendLog(tag, message, level = '') {
+            const line = document.createElement('div');
+            line.className = 'console-line';
+            const tagSpan = document.createElement('span');
+            tagSpan.className = 'console-tag ' + level;
+            tagSpan.textContent = '[' + tag + ']';
+            const textNode = document.createTextNode(message);
+            line.appendChild(tagSpan);
+            line.appendChild(textNode);
+            consoleEl.appendChild(line);
+            while (consoleEl.children.length > 40) {
+                consoleEl.removeChild(consoleEl.firstChild);
+            }
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        const chartCtx = document.getElementById('telemetry-chart').getContext('2d');
+        const telemetryChart = new Chart(chartCtx, {
             type: 'line',
             data: {
                 labels: [],
-                datasets: [{
-                    label: 'Temperature Core',
-                    data: [],
-                    borderColor: '#2E5BFF',
-                    borderWidth: 3,
-                    fill: true,
-                    backgroundColor: gradient,
-                    tension: 0.4,
-                    pointRadius: 0
-                }]
+                datasets: [
+                    {
+                        label: 'Temperature (C)',
+                        data: [],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.14)',
+                        borderWidth: 2,
+                        tension: 0.25,
+                        fill: true,
+                        pointRadius: 2.5,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Humidity (%)',
+                        data: [],
+                        borderColor: '#14b8a6',
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        tension: 0.25,
+                        fill: false,
+                        pointRadius: 2.5,
+                        yAxisID: 'y1'
+                    }
+                ]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: {
+                        labels: { color: '#93a4ba', font: { family: 'Inter', size: 12 } }
+                    }
+                },
                 scales: {
-                    x: { grid: { display: false }, ticks: { color: '#475569' } },
-                    y: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#475569' } }
+                    x: {
+                        grid: { color: 'rgba(255,255,255,0.04)' },
+                        ticks: { color: '#93a4ba', maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }
+                    },
+                    y: {
+                        position: 'left',
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { color: '#93a4ba' },
+                        title: { display: true, text: 'Temp (C)', color: '#93a4ba' }
+                    },
+                    y1: {
+                        position: 'right',
+                        grid: { drawOnChartArea: false },
+                        ticks: { color: '#93a4ba' },
+                        title: { display: true, text: 'Humidity (%)', color: '#93a4ba' }
+                    }
                 }
             }
         });
 
-        // --- Core Logic ---
-        function log(msg, type = 'system') {
-            const term = document.getElementById('terminal');
-            const entry = document.createElement('div');
-            entry.innerHTML = `<span>[${type}]</span> ${msg}`;
-            term.appendChild(entry);
-            term.scrollTop = term.scrollHeight;
+        function formatTime(iso) {
+            const raw = String(iso || '');
+            const normalized = /(?:Z|[+-]\d{2}:\d{2})$/.test(raw) ? raw : raw + 'Z';
+            const d = new Date(normalized);
+            if (Number.isNaN(d.getTime())) return raw;
+            return d.toISOString().slice(11, 19);
         }
 
-        async function sendCommand(command, btn) {
-            if (btn) btn.classList.add('loading');
-            log(`Broadcasting: ${command}...`, 'cmd');
-            
+        function setApiStatus(online, mqttConnected) {
+            const pill = document.getElementById('api-status');
+            const label = document.getElementById('api-status-text');
+            const mqttEl = document.getElementById('mqtt-status');
+            pill.classList.remove('online', 'offline');
+            if (online) {
+                pill.classList.add('online');
+                label.textContent = 'API Online';
+                mqttEl.textContent = mqttConnected ? 'Connected' : 'HTTP-Only';
+            } else {
+                pill.classList.add('offline');
+                label.textContent = 'Offline';
+                mqttEl.textContent = 'Disconnected';
+            }
+        }
+
+        async function refreshDashboard() {
             try {
-                const res = await fetch(`${API_BASE}/api/command`, {
+                const query = selectedDevice
+                    ? '/api/history?limit=20&device_id=' + encodeURIComponent(selectedDevice)
+                    : '/api/history?limit=20';
+
+                const [statsRes, devicesRes, historyRes] = await Promise.all([
+                    fetch(API_BASE + '/api/stats'),
+                    fetch(API_BASE + '/api/devices'),
+                    fetch(API_BASE + query)
+                ]);
+
+                if (!statsRes.ok || !historyRes.ok) {
+                    throw new Error('API returned HTTP ' + statsRes.status);
+                }
+
+                const stats = await statsRes.json();
+                const devices = devicesRes.ok ? await devicesRes.json() : [];
+                const history = await historyRes.json();
+
+                setApiStatus(true, Boolean(stats.mqtt_connected));
+                document.getElementById('total-readings').textContent = String(stats.total_readings || 0);
+                document.getElementById('val-devices').textContent = String(stats.active_devices || 0);
+                document.getElementById('last-sync').textContent = new Date().toTimeString().slice(0, 8);
+
+                // Sync device dropdown without losing current selection
+                const existing = new Set([...deviceSelect.options].map(o => o.value));
+                for (const dev of devices) {
+                    if (!existing.has(dev.device_id)) {
+                        const opt = document.createElement('option');
+                        opt.value = dev.device_id;
+                        opt.textContent = dev.device_id + ' (' + dev.readings + ')';
+                        deviceSelect.appendChild(opt);
+                    }
+                }
+
+                if (history.length > 0) {
+                    const latest = history[0];
+                    document.getElementById('val-temp').textContent = Number(latest.temperature).toFixed(1);
+                    document.getElementById('val-humi').textContent = Number(latest.humidity).toFixed(1);
+                    document.getElementById('val-light').textContent = Math.round(Number(latest.light));
+
+                    const ordered = [...history].reverse();
+                    telemetryChart.data.labels = ordered.map(r => formatTime(r.timestamp));
+                    telemetryChart.data.datasets[0].data = ordered.map(r => r.temperature);
+                    telemetryChart.data.datasets[1].data = ordered.map(r => r.humidity);
+                    telemetryChart.update('none');
+
+                    const tbody = document.getElementById('history-body');
+                    tbody.textContent = '';
+                    for (const row of history.slice(0, 8)) {
+                        const tr = document.createElement('tr');
+                        const cols = [
+                            formatTime(row.timestamp),
+                            row.device_id,
+                            Number(row.temperature).toFixed(2),
+                            Number(row.humidity).toFixed(1),
+                            Math.round(Number(row.light))
+                        ];
+                        cols.forEach((val, idx) => {
+                            const td = document.createElement('td');
+                            if (idx !== 1) td.className = 'mono';
+                            td.textContent = String(val);
+                            tr.appendChild(td);
+                        });
+                        tbody.appendChild(tr);
+                    }
+                }
+            } catch (err) {
+                setApiStatus(false, false);
+                appendLog('err', 'Poll failed: ' + err.message, 'err');
+            }
+        }
+
+        async function sendCommand(command, buttonEl) {
+            const targetDevice = selectedDevice || DEFAULT_DEVICE;
+            buttonEl.disabled = true;
+            appendLog('cmd', 'Sending ' + command + ' to ' + targetDevice + '...');
+            try {
+                const res = await fetch(API_BASE + '/api/command', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ device_id: DEFAULT_DEVICE, command })
+                    body: JSON.stringify({ device_id: targetDevice, command })
                 });
-                const data = await res.json();
-                
+                const body = await res.json();
                 if (res.ok) {
-                    log(`Success: Command ${command} acknowledged.`, 'ok');
+                    appendLog('ok', 'Dispatched ' + command + ' to ' + targetDevice, 'ok');
                 } else {
-                    log(`Fail: ${data.detail || 'Access denied'}`, 'err');
+                    appendLog('err', body.detail || ('HTTP ' + res.status), 'err');
                 }
-            } catch (e) {
-                log(`Critical: Link to core severed.`, 'err');
+            } catch (err) {
+                appendLog('err', 'Command request failed: ' + err.message, 'err');
             } finally {
-                if (btn) btn.classList.remove('loading');
+                buttonEl.disabled = false;
             }
         }
 
-        let demoInterval = null;
-        let demoMode = false;
+        deviceSelect.addEventListener('change', () => {
+            selectedDevice = deviceSelect.value;
+            appendLog('sys', 'Filter changed: ' + (selectedDevice || 'all devices'));
+            refreshDashboard();
+        });
 
-        function toggleDemo() {
-            demoMode = !demoMode;
-            const btn = document.getElementById('demo-toggle');
-            
-            if (demoMode) {
-                btn.innerHTML = '<span class="dot" style="background: var(--danger)"></span> STOP DEMO MODE';
-                btn.style.color = 'var(--danger)';
-                log("Neural Simulation Engine: ONLINE", "demo");
-                startDemo();
-            } else {
-                btn.innerHTML = '<span class="dot" style="background: var(--cyan)"></span> START DEMO MODE';
-                btn.style.color = 'var(--cyan)';
-                log("Neural Simulation Engine: OFFLINE", "demo");
-                clearInterval(demoInterval);
-            }
-        }
+        document.querySelectorAll('button[data-cmd]').forEach((btn) => {
+            btn.addEventListener('click', () => sendCommand(btn.dataset.cmd, btn));
+        });
 
-        function startDemo() {
-            let baseT = 24;
-            demoInterval = setInterval(() => {
-                const mockData = Array.from({length: 15}, (_, i) => ({
-                    timestamp: new Date(Date.now() - i * 5000).toISOString(),
-                    device_id: "DEMO-NODE-V9",
-                    temperature: (baseT + Math.sin(Date.now()/5000) * 2 + Math.random()).toFixed(1),
-                    humidity: (45 + Math.cos(Date.now()/7000) * 5).toFixed(1),
-                    light: Math.floor(400 + Math.random() * 200)
-                }));
-                renderData(mockData);
-            }, 2000);
-        }
-
-        function renderData(data) {
-            if (data.length > 0) {
-                const latest = data[0];
-                document.getElementById('temp-val').innerHTML = `${latest.temperature}<small>°C</small>`;
-                document.getElementById('humi-val').innerHTML = `${latest.humidity}<small>%</small>`;
-                document.getElementById('light-val').innerHTML = `${latest.light}<small>lx</small>`;
-
-                // Update Table
-                const body = document.getElementById('history-body');
-                body.innerHTML = data.map(d => `
-                    <tr>
-                        <td>${new Date(d.timestamp).toLocaleTimeString()}</td>
-                        <td>${d.device_id}</td>
-                        <td style="color:var(--accent)">${d.temperature}°</td>
-                        <td>${d.humidity}%</td>
-                        <td style="color:var(--cyan)">${d.light} lx</td>
-                    </tr>
-                `).join('');
-
-                // Update Chart
-                const reversed = [...data].reverse();
-                liveChart.data.labels = reversed.map(d => new Date(d.timestamp).toLocaleTimeString([], {minute:'2-digit', second:'2-digit'}));
-                liveChart.data.datasets[0].data = reversed.map(d => d.temperature);
-                liveChart.update('none');
-            }
-        }
-
-        async function updateData() {
-            if (demoMode) return; // Don't fetch if in demo mode
-            try {
-                const res = await fetch(`${API_BASE}/api/history?limit=15`);
-                const data = await res.json();
-                renderData(data);
-            } catch (e) {
-                // Silently fail if backend is down
-            }
-        }
-
-        setInterval(updateData, 2000);
-        updateData();
+        appendLog('sys', 'Dashboard initialized.');
+        refreshDashboard();
+        setInterval(refreshDashboard, 5000);
     </script>
 </body>
 </html>

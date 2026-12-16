@@ -1,0 +1,3 @@
+frontend/** linguist-vendored=false
+*.html linguist-detectable=true
+docs/** linguist-documentation

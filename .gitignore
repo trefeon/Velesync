@@ -65,3 +65,7 @@ firmware/*.map
 # Temporary files
 *.tmp
 *.temp
+
+# Local runtime & test artifacts
+.pytest_cache/
+.venv/

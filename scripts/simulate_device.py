@@ -1,87 +1,99 @@
-import time
+#!/usr/bin/env python3
+"""Simulate an ESP32 telemetry node publishing over MQTT with HTTP fallback."""
+
+from __future__ import annotations
+
+import argparse
 import json
 import random
-import requests
+import time
+import urllib.error
+import urllib.request
+
 try:
     import paho.mqtt.client as mqtt
+
     HAS_MQTT = True
 except ImportError:
     HAS_MQTT = False
 
-# Configuration
-MQTT_BROKER = "localhost"
-MQTT_PORT = 1883
-HTTP_API = "http://localhost:8000/api/telemetry"
-DEVICE_ID = "velesync-node-01"
-TOPIC = "sensors/data"
 
-mqtt_client = None
-if HAS_MQTT:
-    def on_connect(client, userdata, flags, rc, properties=None):
-        if rc == 0:
-            print("Connected to Velesync MQTT Broker")
-        else:
-            print(f"MQTT Connection failed with code {rc}")
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Simulate Velesync IoT sensor readings.")
+    parser.add_argument("--broker", default="localhost", help="MQTT broker host (default: localhost)")
+    parser.add_argument("--port", type=int, default=1883, help="MQTT broker port (default: 1883)")
+    parser.add_argument("--api", default="http://localhost:8000/api/telemetry", help="HTTP fallback endpoint")
+    parser.add_argument("--device-id", default="velesync-node-01", help="Simulated device ID")
+    parser.add_argument("--interval", type=float, default=3.0, help="Seconds between readings (default: 3.0)")
+    parser.add_argument("--count", type=int, default=0, help="Stop after N readings (0 = run forever)")
+    parser.add_argument("--http-only", action="store_true", help="Skip MQTT and push directly via HTTP")
+    return parser
 
+
+def post_http(api_url: str, payload: dict) -> str:
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        api_url,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
     try:
-        mqtt_client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-        mqtt_client.on_connect = on_connect
-        mqtt_client.connect(MQTT_BROKER, MQTT_PORT, 5)
-        mqtt_client.loop_start()
-    except Exception:
-        print("MQTT Broker unavailable. Switching to HTTP Direct Injection mode.")
-        mqtt_client = None
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return f"HTTP {resp.status}"
+    except urllib.error.URLError as exc:
+        return f"HTTP error: {exc}"
 
-def send_data(payload):
-    # Try MQTT first if available
-    if mqtt_client:
+
+def main() -> None:
+    args = build_parser().parse_args()
+    topic = f"sensors/{args.device_id}/data"
+    mqtt_client = None
+
+    if HAS_MQTT and not args.http_only:
         try:
-            mqtt_client.publish(TOPIC, json.dumps(payload))
-            return "MQTT"
-        except Exception:
-            pass
-    
-    # Fallback to HTTP
+            client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+            client.connect(args.broker, args.port, keepalive=10)
+            client.loop_start()
+            mqtt_client = client
+            print(f"Connected to MQTT {args.broker}:{args.port} (topic: {topic})")
+        except (OSError, ValueError, RuntimeError):
+            print(f"MQTT unavailable at {args.broker}:{args.port}; using HTTP endpoint {args.api}")
+
+    base_temp = 26.2
+    base_humidity = 54.0
+    sent = 0
+
     try:
-        response = requests.post(HTTP_API, json=payload, timeout=2)
-        if response.status_code == 200:
-            return "HTTP"
-    except Exception as e:
-        return f"Error: {e}"
-    return "Failed"
+        while args.count == 0 or sent < args.count:
+            temp = round(base_temp + random.uniform(-1.1, 1.4), 2)
+            humidity = round(base_humidity + random.uniform(-3.0, 3.5), 1)
+            light = round(random.uniform(310.0, 520.0), 1)
+            payload = {
+                "device_id": args.device_id,
+                "temperature": temp,
+                "humidity": humidity,
+                "light": light,
+            }
 
-print(f"Starting Velesync Device Simulation for {DEVICE_ID}...")
-print(f"Mode: {'Hybrid (MQTT+HTTP)' if mqtt_client else 'Direct HTTP (Demo Mode)'}")
-print("Press Ctrl+C to stop.")
+            if mqtt_client is not None:
+                info = mqtt_client.publish(topic, json.dumps(payload), qos=1)
+                info.wait_for_publish(timeout=3.0)
+                transport = "MQTT" if info.is_published() else post_http(args.api, payload)
+            else:
+                transport = post_http(args.api, payload)
 
-base_temp = 24.5
-base_humi = 45.0
+            sent += 1
+            print(f"[{sent}] {transport} | {args.device_id} | {temp} C | {humidity}% | {light} lx")
+            if args.count == 0 or sent < args.count:
+                time.sleep(max(0.0, args.interval))
+    except KeyboardInterrupt:
+        print("\nSimulator stopped.")
+    finally:
+        if mqtt_client is not None:
+            mqtt_client.loop_stop()
+            mqtt_client.disconnect()
 
-try:
-    while True:
-        temp = round(base_temp + random.uniform(-0.5, 0.5), 2)
-        humi = round(base_humi + random.uniform(-1.0, 1.0), 1)
-        light = random.randint(300, 800)
 
-        payload = {
-            "device_id": DEVICE_ID,
-            "temperature": temp,
-            "humidity": humi,
-            "light": light
-        }
-
-        method = send_data(payload)
-        print(f"[{method}] Sent: Temp={temp}°C, Humi={humi}%, Light={light}lx")
-        
-        base_temp += random.uniform(-0.05, 0.05)
-        base_humi += random.uniform(-0.1, 0.1)
-        time.sleep(2)
-
-except KeyboardInterrupt:
-    print("\nSimulation stopped.")
-    if mqtt_client:
-        mqtt_client.loop_stop()
-        mqtt_client.disconnect()
-except Exception as e:
-    print(f"Global Simulation Error: {e}")
-
+if __name__ == "__main__":
+    main()

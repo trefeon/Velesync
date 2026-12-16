@@ -1,119 +1,109 @@
-# 🌌 Velesync
+# Velesync
 
-> A premium, high-performance IoT intelligence platform for real-time sensor telemetry and neural visualization.
+IoT sensor telemetry and remote device control service built with FastAPI, Eclipse Mosquitto (MQTT), SQLite, Nginx, and a lightweight browser dashboard.
 
-![Velesync Dashboard](https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80&w=1000)
+Devices publish temperature, humidity, and ambient light readings over MQTT or HTTP. The backend validates bounds and stores readings in SQLite, while the web UI polls history, filters by node, and sends LED/status/reboot commands back to ESP32 nodes over MQTT.
 
-**Velesync** is a professional-grade IoT ecosystem designed to bridge the gap between raw hardware telemetry and high-fidelity intelligence. Utilizing a state-of-the-art **Glassmorphism** interface and a high-concurrency **FastAPI** backbone, Velesync provides a robust, scalable foundation for modern industrial, scientific, and smart-infrastructure deployments.
+![Velesync telemetry dashboard](docs/dashboard.png)
 
----
+## Architecture
 
-## 🛠️ Tech Stack (v2026.05 Stable)
-
-Velesync utilizes a curated selection of high-performance technologies, pinned to their latest stable releases for maximum reliability:
-
-### 🧠 Core Intelligence (Backend)
-- **FastAPI (v0.136.1)**: Asynchronous, high-performance web framework for Python.
-- **SQLAlchemy (v2.0.49)**: Professional-grade SQL toolkit and Object-Relational Mapper.
-- **Paho-MQTT (v2.1.0)**: Industrial-standard MQTT client implementing `CallbackAPIVersion.VERSION2`.
-- **Uvicorn (v0.46.0)**: Lightning-fast ASGI server implementation.
-
-### 🌉 Neural Bridge (Infrastructure)
-- **Eclipse Mosquitto (v2.1.2)**: Lightweight and scalable MQTT message broker.
-- **Docker & Compose**: Containerized orchestration for deterministic deployments.
-- **Nginx (v1.27.0-alpine)**: High-performance reverse proxy and static file server.
-
-### 👁️ Visualization (Frontend)
-- **Vanilla JS/CSS3**: Zero-dependency frontend logic for ultra-low latency.
-- **Chart.js (v4.5.1)**: Premium, responsive charting with custom neural gradients.
-- **Design System**: Custom Glassmorphism theme utilizing Deep Obsidian (`#0B0E14`) and Electric Cobalt (`#2E5BFF`).
-
----
-
-## 🚀 Deployment & Usage
-
-### 1. Rapid Deployment (Docker)
-The recommended way to run Velesync is via Docker Compose. This initializes the entire stack—Backend, MQTT Broker, and Frontend—automatically.
-
-```bash
-# Clone and enter the repository
-git clone https://github.com/your-username/velesync.git
-cd velesync
-
-# Launch the neural stack
-docker-compose up -d --build
+```mermaid
+flowchart LR
+    ESP["ESP32 / Simulator"] -->|MQTT sensors/{id}/data| MQTT["Mosquitto Broker :1883"]
+    ESP -.->|HTTP POST fallback| API
+    MQTT <-->|Telemetry & Commands| API["FastAPI Backend :8000"]
+    API <--> DB[("SQLite DB")]
+    Browser["Web Dashboard"] <-->|HTTP :8080| Nginx["Nginx Reverse Proxy"]
+    Nginx -->|Static HTML/JS| Browser
+    Nginx -->|/api & /health| API
 ```
 
-#### Access Points:
-- **Intelligence Dashboard**: [http://localhost:80](http://localhost:80)
-- **API Documentation**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **MQTT Neural Bridge**: `localhost:1883`
+## Components
 
-### 2. Manual Development Setup
-For local debugging or modification of the core intelligence:
+| Layer | Implementation | Role |
+| :--- | :--- | :--- |
+| API & Ingestion | FastAPI, Pydantic v2, SQLAlchemy 2, Paho MQTT | Validates sensor payloads, persists readings, dispatches MQTT commands |
+| Storage | SQLite (mounted Docker volume) | Stores timestamped telemetry readings per `device_id` |
+| Message Broker | Eclipse Mosquitto 2.0 | Handles device pub/sub topics (`sensors/<device_id>/data` and `/commands`) |
+| Reverse Proxy & UI | Nginx + vanilla HTML/CSS/JS + Chart.js | Serves static dashboard and proxies `/api/` and `/health` |
+| Edge Firmware | ESP32 Arduino (`firmware/esp32-sensor.ino`) | Reads DHT22 + LDR sensors and listens for remote commands |
+| Verification | `ruff`, `pytest`, GitHub Actions | Lints code, runs API/MQTT tests, validates `docker-compose.yml` |
 
-```bash
-# Setup Python environment
-cd backend
-python -m venv venv
-source venv/bin/activate  # Or venv\Scripts\activate on Windows
+## Quick Start (Docker Compose)
 
-# Install pinned dependencies
-pip install -r requirements.txt
-
-# Start the API
-uvicorn main:app --reload --port 8000
-```
-
-### 3. Neural Simulation (Demo)
-To instantly visualize the platform's capabilities without hardware:
-
-**Option A: Browser Demo (No Setup)**
-1. Open the dashboard at [http://localhost:80](http://localhost:80).
-2. Click **"START DEMO MODE"** in the top navbar.
-3. Observe real-time neural data generation and visualization.
-
-**Option B: System-Wide Simulation (Full Stack Test)**
-1. Ensure the stack is running via Docker.
-2. Run the Python simulator:
+1. Copy the sample environment file:
    ```bash
-   python scripts/simulate_device.py
+   cp .env.example .env
    ```
-3. This will broadcast live telemetry across the MQTT bridge, populating the real database and dashboard.
+2. Start Mosquitto, FastAPI, and Nginx:
+   ```bash
+   docker compose up --build -d
+   ```
+3. Send simulated telemetry (uses MQTT when available, falls back to HTTP):
+   ```bash
+   python scripts/simulate_device.py --device-id velesync-node-01 --interval 2
+   ```
+4. Open the dashboard at `http://localhost:8080` (or API docs at `http://localhost:8000/docs`).
 
----
+## Local Development (Without Docker)
 
-## 📡 Hardware Integration (Firmware)
+Run the backend directly in HTTP-only mode while serving the frontend locally:
 
-Velesync is hardware-agnostic, supporting any device capable of MQTT. We recommend the following stable libraries for ESP32/Arduino development:
+```bash
+python -m venv .venv
+source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r backend/requirements-dev.txt
 
-- **ArduinoJson (v7.4.3)**: For efficient neural packet serialization.
-- **Adafruit DHT (v1.4.7)**: For precise environmental sensing.
-- **PubSubClient (v2.8.0)**: For reliable MQTT synchronization.
-
-### Payload Schema
-Edge nodes should publish telemetry to the `sensors/[device_id]/data` topic using the following JSON structure:
-
-```json
-{
-  "device_id": "velesync-node-01",
-  "temperature": 24.5,
-  "humidity": 45.2,
-  "light": 320,
-  "timestamp": 1715526000
-}
+VELESYNC_DISABLE_MQTT=true VELESYNC_SERVE_FRONTEND=true \
+  uvicorn main:app --app-dir backend --reload --port 8000
 ```
 
----
+In a second terminal, push test readings over HTTP:
 
-## 🎨 Design Philosophy: Glassmorphism
+```bash
+python scripts/simulate_device.py --http-only --device-id velesync-node-01 --count 20 --interval 0.5
+```
 
-Velesync utilizes a custom design system focused on **Visual Depth** and **Information Hierarchy**:
+Then open `http://localhost:8000`.
 
-1.  **Deep Obsidian Base**: `#0B0E14` provides a high-contrast, professional background.
-2.  **Electric Cobalt Accents**: `#2E5BFF` guides the user's eye to critical system updates.
-3.  **Backdrop Fusion**: `backdrop-filter: blur(20px)` combined with subtle 1px white borders (8% opacity) creates a premium glass-panel effect.
-4.  **Neural Gradients**: Real-time charts utilize multi-stop CSS gradients to visualize data trends with high fidelity.
+## Running Tests and Lint
 
----
-*Velesync — Synchronizing the Future of IoT.*
+```bash
+ruff check backend/main.py scripts/simulate_device.py tests/test_api.py
+pytest -v
+```
+
+## API Endpoints
+
+| Method | Path | Description |
+| :--- | :--- | :--- |
+| `GET` | `/health` | Service health, MQTT broker connectivity, and stored row count |
+| `POST` | `/api/telemetry` | Ingest a validated sensor reading over HTTP (`201 Created`) |
+| `GET` | `/api/current?limit=10` | Return the latest readings across all nodes |
+| `GET` | `/api/history?limit=50&device_id=...` | Query historical readings, optionally filtered by `device_id` |
+| `GET` | `/api/devices` | List active devices with reading count, averages, and last-seen timestamp |
+| `GET` | `/api/stats` | Aggregate fleet metrics and MQTT status |
+| `POST` | `/api/command` | Dispatch `led_on`, `led_off`, `status`, or `restart` via MQTT (returns `503` if broker is offline) |
+
+## MQTT Topics
+
+- Telemetry uplink: `sensors/<device_id>/data`
+  ```json
+  {"device_id": "velesync-node-01", "temperature": 26.4, "humidity": 55.2, "light": 410.0}
+  ```
+- Command downlink: `sensors/<device_id>/commands`
+  ```json
+  {"command": "led_on"}
+  ```
+
+## ESP32 Firmware
+
+1. Edit `firmware/config.h` with your Wi-Fi credentials, broker IP, and `DEVICE_ID`.
+2. Install Arduino libraries: `PubSubClient`, `ArduinoJson`, and `DHT sensor library`.
+3. Flash `firmware/esp32-sensor.ino` to an ESP32 board wired with a DHT22 sensor (GPIO 4) and LDR (GPIO 34).
+
+## Security and License
+
+- Security considerations and deployment hardening notes are documented in [SECURITY.md](SECURITY.md).
+- Released under the [MIT License](LICENSE).
