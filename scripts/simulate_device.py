@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Simulate an ESP32 telemetry node publishing over MQTT with HTTP fallback."""
 
 from __future__ import annotations
